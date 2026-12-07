@@ -2,17 +2,17 @@
 
 When you want to perform web testing on multiple browsers and operating systems, it can be quite complicated to maintain machines for each of the target environments.
 There are a few companies that provide "`remote web browsers as a service`", making it easy to do this sort of matrix testing without having to maintain the multiple browser installations yourself.
-Geb provides easy integration with three such services, link:https://saucelabs.com/[SauceLabs], link:https://www.browserstack.com/[BrowserStack] and link:https://lambdatest.com/[LambdaTest].
+Geb provides easy integration with four such services, link:https://saucelabs.com/[SauceLabs], link:https://www.browserstack.com/[BrowserStack], link:https://lambdatest.com/[LambdaTest] and link:https://testingbot.com/[TestingBot].
 This integration includes two parts: assistance with creating a driver in `GebConfig.groovy` and a Gradle plugin.
 
 == Creating a driver
 
-For all three SauceLabs, BrowserStack and LambdaTest, a special driver factory is provided that, given a browser specification as well as a username and access key, creates an instance of `RemoteWebDriver` configured
+For all four SauceLabs, BrowserStack, LambdaTest and TestingBot, a special driver factory is provided that, given a browser specification as well as a username and access key, creates an instance of `RemoteWebDriver` configured
 to use a browser in the cloud.
 Examples of typical usage in `GebConfig.groovy` are included below.
-They will configure Geb to run in SauceLabs/BrowserStack/LambdaTest if the appropriate system property is set, and if not it will use whatever driver that is configured.
+They will configure Geb to run in SauceLabs/BrowserStack/LambdaTest/TestingBot if the appropriate system property is set, and if not it will use whatever driver that is configured.
 This is useful if you want to run the code in a local browser for development.
-In theory you could use any system property to pass the browser specification but `geb.saucelabs.browser`/`geb.browserstack.browser`/`geb.lambdatest.browser` are also used by the Geb Gradle plugins, so it's a good idea to
+In theory you could use any system property to pass the browser specification but `geb.saucelabs.browser`/`geb.browserstack.browser`/`geb.lambdatest.browser`/`geb.testingbot.browser` are also used by the Geb Gradle plugins, so it's a good idea to
 stick with those property names.
 
 The first parameter passed to the `create()` method is a "`browser specification`" and it should be a list of required browser capabilities in Java properties file format:
@@ -51,8 +51,9 @@ as the "`browser specification`". For a full list of available browsers, version
 * link:https://saucelabs.com/products/supported-browsers-devices[SauceLabs supported browsers]
 * link:https://www.browserstack.com/list-of-browsers-and-platforms/automate[BrowserStack Browsers and Platforms list]
 * link:https://www.lambdatest.com/list-of-browsers[LambdaTest platform and browser list]
+* link:https://testingbot.com/support/web-automate/browsers[TestingBot browsers and platforms]
 
-Please note that Geb Gradle plugins can set the `geb.saucelabs.browser`/`geb.browserstack.browser`/`geb.lambdatest.browser` system properties for you using the aforementioned format.
+Please note that Geb Gradle plugins can set the `geb.saucelabs.browser`/`geb.browserstack.browser`/`geb.lambdatest.browser`/`geb.testingbot.browser` system properties for you using the aforementioned format.
 
 Following the browser specification are the username and access key used to identify your account with the cloud provider.
 The example uses two environment variables to access this information.
@@ -67,6 +68,7 @@ The configuration options available are described in your cloud provider's docum
 * link:https://docs.saucelabs.com/dev/test-configuration-options/[SauceLabs additional config]
 * link:https://www.browserstack.com/docs/automate/capabilities[BrowserStack Capabilities]
 * link:https://www.lambdatest.com/capabilities-generator/[LambdaTest capabilities]
+* link:https://testingbot.com/support/web-automate/selenium/options[TestingBot test options]
 
 Finally, there is also link:api/geb/driver/CloudDriverFactory.html#create(java.lang.String,%20java.lang.String,%20java.lang.String,%20Map)[an overloaded version of the `create()` method] available that
 doesn't take a string specification and allows you to simply specify all the required capabilities using a map.
@@ -175,12 +177,58 @@ if (lambdaTestBrowser) {
 }
 ----
 
+[[testing-bot-driver-factory]]
+=== `TestingBotDriverFactory`
+
+The following is an example of utilizing `TestingBotDriverFactory` in `GebConfig.groovy` to configure a driver that will use a browser provided in the TestingBot cloud.
+TestingBot identifies an account with a key and a secret which are passed to the factory in place of a username and an access key; they are sent to TestingBot as `key` and `secret` in the `tb:options` capability.
+
+[source,groovy]
+----
+def testingBotBrowser = System.getProperty("geb.testingbot.browser")
+if (testingBotBrowser) {
+    driver = {
+       def key = System.getenv("GEB_TESTINGBOT_KEY")
+       assert key
+       def secret = System.getenv("GEB_TESTINGBOT_SECRET")
+       assert secret
+       new TestingBotDriverFactory().create(testingBotBrowser, key, secret)
+    }
+}
+----
+
+If using `tunnel-identifier` support:
+
+[source,groovy]
+----
+def testingBotBrowser = System.getProperty("geb.testingbot.browser")
+if (testingBotBrowser) {
+    driver = {
+       def key = System.getenv("GEB_TESTINGBOT_KEY")
+       assert key
+       def secret = System.getenv("GEB_TESTINGBOT_SECRET")
+       assert secret
+       def tunnelIdentifier = System.getenv("GEB_TESTINGBOT_TUNNEL_IDENTIFIER")
+       assert tunnelIdentifier
+       new TestingBotDriverFactory().create(testingBotBrowser, key, secret, tunnelIdentifier)
+    }
+}
+----
+
+By default `TestingBotDriverFactory` creates `RemoteWebDriver` instances connected to `https://hub.testingbot.com/wd/hub`.
+If you wish to use a different url, for example the local port of a running link:https://testingbot.com/support/tunnel[TestingBot tunnel], then pass it to the constructor:
+
+[source,groovy]
+----
+new TestingBotDriverFactory("http://localhost:4445/wd/hub")
+----
+
 == Gradle plugins
 
-For SauceLabs, BrowserStack and LambdaTest, Geb provides a Gradle plugin which simplifies declaring the account and browsers that are desired, as well as configuring a tunnel to allow the cloud provider to
+For SauceLabs, BrowserStack, LambdaTest and TestingBot, Geb provides a Gradle plugin which simplifies declaring the account and browsers that are desired, as well as configuring a tunnel to allow the cloud provider to
 access local applications.
-These plugins allow easily creating multiple `Test` tasks that will have the appropriate `geb.PROVIDER.browser` property set (where _PROVIDER_ is either `saucelabs`, `browserstack` or `lambdatest`).
-The value of that property can be then passed in configuration file to <<sauce-labs-driver-factory>>/<<browser-stack-driver-factory>>/<<lambda-test-driver-factory>> as the "`browser specification`".
+These plugins allow easily creating multiple `Test` tasks that will have the appropriate `geb.PROVIDER.browser` property set (where _PROVIDER_ is either `saucelabs`, `browserstack`, `lambdatest` or `testingbot`).
+The value of that property can be then passed in configuration file to <<sauce-labs-driver-factory>>/<<browser-stack-driver-factory>>/<<lambda-test-driver-factory>>/<<testing-bot-driver-factory>> as the "`browser specification`".
 Examples of typical usage are included below.
 
 === geb-saucelabs plugin
@@ -621,3 +669,168 @@ lambdaTest {
     useTunnel = false
 }
 ----
+
+:numbered:
+
+=== geb-testingbot plugin
+
+Following is an example of using the geb-testingbot Gradle plugin.
+
+[tabs]
+====
+Kotlin::
++
+[source,kotlin,subs="+attributes"]
+----
+import geb.gradle.testingbot.TestingBotAccount
+
+plugins {
+    id("org.apache.groovy.geb.testingbot") version "{geb-version}" //<1>
+}
+
+testingBot {
+    browsers { //<2>
+        val chrome_win11 by creating
+        val firefox_win10 by creating
+        val safari by creating { //<3>
+            capabilities(
+                mapOf(
+                    "platformName" to "SEQUOIA",
+                    "browserVersion" to "latest"
+                )
+            )
+        }
+    }
+    task { //<4>
+        maxHeapSize = "512m"
+    }
+    additionalTask("quick") { //<5>
+        useJUnit {
+            includeCategories("com.example.Quick")
+        }
+    }
+    account { //<6>
+        key = System.getenv(TestingBotAccount.KEY_ENV_VAR)
+        secret = System.getenv(TestingBotAccount.SECRET_ENV_VAR)
+    }
+    tunnel {
+        identifier = "my-tunnel" //<7>
+        additionalOptions = listOf("--dns", "8.8.8.8") //<8>
+    }
+}
+----
+
+Groovy::
++
+[source,groovy,subs="+attributes"]
+----
+import geb.gradle.testingbot.TestingBotAccount
+
+plugins {
+    id "org.apache.groovy.geb.testingbot" version "{geb-version}" //<1>
+}
+
+testingBot {
+    browsers { //<2>
+        chrome_win11
+        firefox_win10
+        safari { //<3>
+            capabilities(
+                platformName: "SEQUOIA",
+                browserVersion: "latest"
+            )
+        }
+    }
+    task { //<4>
+        maxHeapSize = "512m"
+    }
+    additionalTask("quick") { //<5>
+        useJUnit {
+            includeCategories "com.example.Quick"
+        }
+    }
+    account { //<6>
+        key = System.getenv(TestingBotAccount.KEY_ENV_VAR)
+        secret = System.getenv(TestingBotAccount.SECRET_ENV_VAR)
+    }
+    tunnel {
+        identifier = 'my-tunnel' //<7>
+        additionalOptions = ['--dns', '8.8.8.8'] //<8>
+    }
+}
+----
+====
+<1> Apply the plugin to the build.
+<2> Declare that tests should run in 2 different browsers using the shorthand syntax; this will generate the following `Test` tasks: `chromeWin11Test` and `firefoxWin10Test`.
+<3> Explicitly specify the required browser capabilities if the shorthand syntax doesn't allow you to express all needed capabilities; the example will generate a `Test` task named `safariTest`.
+<4> Configure all of the generated test tasks; for each of them the action is run against a test task being configured.
+<5> Add an additional test task for each of the browsers with the string passed as the first argument prepended to the task name; the action passed as the last argument is run against the test task being added.
+<6> Pass credentials for TestingBot.
+<7> Set the tunnel identifier, which is passed to the tests in the `GEB_TESTINGBOT_TUNNEL_IDENTIFIER` environment variable and to the tunnel as `--tunnel-identifier`.
+If not set, a random identifier is generated for every build.
+<8> Pass additional link:https://testingbot.com/support/tunnel/commandline[command line options] to TestingBot tunnel.
+
+The TestingBot tunnel is distributed as a jar file and needs Java 17 or newer.
+It is started using the Java installation which runs Gradle, a different one can be used by setting the `javaExecutable` property in the `tunnel` block to the path of a `java` executable.
+
+It's also possible to configure the following command line options of the tunnel using properties of the `tunnel` block:
+
+[tabs]
+====
+Kotlin::
++
+[source,kotlin,subs="+attributes"]
+----
+testingBot {
+    tunnel {
+        shared = true // --shared
+        sePort = "4446" // --se-port
+        proxy = "proxy.example.com:8080" // --proxy
+        proxyUserPwd = "user:secret" // --proxy-userpwd
+        noCache = true // --nocache
+        noBump = true // --nobump
+        logFile = "/tmp/testingbot-tunnel.log" // --logfile
+    }
+}
+----
+
+Groovy::
++
+[source,groovy,subs="+attributes"]
+----
+testingBot {
+    tunnel {
+        shared = true // --shared
+        sePort = '4446' // --se-port
+        proxy = 'proxy.example.com:8080' // --proxy
+        proxyUserPwd = 'user:secret' // --proxy-userpwd
+        noCache = true // --nocache
+        noBump = true // --nobump
+        logFile = '/tmp/testingbot-tunnel.log' // --logfile
+    }
+}
+----
+====
+
+[TIP]
+====
+You can use `allTestingBotTests` task that will depend on all of the generated test tasks to run all of them during a build.
+====
+
+:numbered!:
+
+==== Disabling TestingBot Tunnel
+
+The plugin by default manages the lifecycle of a tunnel which allows to point the browsers provisioned at TestingBot at urls which are accessible from localhost but not from the internet.
+
+If you are pointing the browsers only at urls which are accessible on the internet and wish to get rid of the overhead associated with opening the tunnel you might want to disable the use of it.
+It can be done in the following way:
+
+[source,groovy,subs="+attributes"]
+----
+testingBot {
+    useTunnel = false
+}
+----
+
+When the tunnel is disabled, the `GEB_TESTINGBOT_TUNNEL_IDENTIFIER` environment variable is set to an empty string for the test tasks.

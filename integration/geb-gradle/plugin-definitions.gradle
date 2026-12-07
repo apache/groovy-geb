@@ -41,5 +41,12 @@ gradlePlugin {
             implementationClass = 'geb.gradle.lambdatest.LambdaTestPlugin'
             tags = pluginTags
         }
+        testingBotPlugin {
+            id = 'org.apache.groovy.geb.testingbot'
+            displayName = "Geb TestingBot plugin"
+            description = "A plugin that simplifies running Geb tests at TestingBot"
+            implementationClass = 'geb.gradle.testingbot.TestingBotPlugin'
+            tags = pluginTags
+        }
     }
 }

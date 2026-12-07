@@ -20,6 +20,7 @@ import geb.buildadapter.BuildAdapterFactory
 import geb.driver.BrowserStackDriverFactory
 import geb.driver.LambdaTestDriverFactory
 import geb.driver.SauceLabsDriverFactory
+import geb.driver.TestingBotDriverFactory
 import org.openqa.selenium.Capabilities
 import org.openqa.selenium.chrome.ChromeDriver
 import org.openqa.selenium.chrome.ChromeOptions
@@ -99,6 +100,15 @@ if (lambdaTestBrowser) {
     setPortIndexProperty(getForkIndex(5))
     driver = {
         new LambdaTestDriverFactory().create()
+    }
+}
+
+def testingBotBrowser = System.getProperty("geb.testingbot.browser")
+if (testingBotBrowser) {
+    setPortIndexProperty(getForkIndex(5))
+    driver = {
+        // ports used by TestHttpServer which are not forwarded through TestingBot tunnel by default
+        new TestingBotDriverFactory().create(["tb:options.localHttpPorts": [8000, 9000, 9090, 9999]])
     }
 }
 
