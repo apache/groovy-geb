@@ -106,6 +106,10 @@ This page lists the more important changes between versions of Geb.
 
 === {geb-version}
 
+==== 🚀 New features
+
+* Add integration with TestingBot: `TestingBotDriverFactory` and the `org.apache.groovy.geb.testingbot` Gradle plugin. [issue:353[]]
+
 === 8.0.1
 
 ==== 🐛 Fixes

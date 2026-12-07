@@ -19,6 +19,7 @@
 import geb.gradle.browserstack.BrowserStackAccount
 import geb.gradle.saucelabs.SauceAccount
 import geb.gradle.lambdatest.LambdaTestAccount
+import geb.gradle.testingbot.TestingBotAccount
 
 plugins {
     id 'geb.api-module'
@@ -26,6 +27,7 @@ plugins {
     id 'org.apache.groovy.geb.browserstack'
     id 'org.apache.groovy.geb.saucelabs'
     id 'org.apache.groovy.geb.lambdatest'
+    id 'org.apache.groovy.geb.testingbot'
     id 'geb.all-sources-configuration'
 }
 
@@ -66,7 +68,7 @@ tasks.named("test") {
 }
 
 tasks.register("allCrossBrowserTests") {
-    dependsOn 'allSauceLabsTests', 'allBrowserStackTests', 'allDockerisedCrossBrowserTests', 'allLambdaTestTests'
+    dependsOn 'allSauceLabsTests', 'allBrowserStackTests', 'allDockerisedCrossBrowserTests', 'allLambdaTestTests', 'allTestingBotTests'
 }
 
 def firefoxLinuxTestTask = tasks.register("firefoxLinuxTest", Test) {
@@ -186,6 +188,24 @@ lambdaTest {
     tunnelOps {
         tunnelName = UUID.randomUUID().toString()
         port = "8090"
+    }
+}
+
+testingBot {
+    browsers {
+        chrome_win11
+        firefox_win11
+    }
+    task {
+        maxHeapSize = "512m"
+        maxParallelForks = 5
+        testLogging {
+            events "started", "skipped", "passed", "failed"
+        }
+    }
+    account {
+        key = System.getenv(TestingBotAccount.KEY_ENV_VAR)
+        secret = System.getenv(TestingBotAccount.SECRET_ENV_VAR)
     }
 }
 
